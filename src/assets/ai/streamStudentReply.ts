@@ -11,6 +11,48 @@ function dialogueKey(text: string): string {
         .normalize('NFKC').replace(/\s+/g, '')
 }
 
+// ponytail: one idle limit for every provider; make it a setting if slow self-hosted models hit it.
+export const REPLY_IDLE_TIMEOUT_MS = 90_000
+
+/** Give up when the provider goes silent, so the typing indicator never stays forever. */
+async function streamWithIdleTimeout(
+    provider: AIProvider,
+    prompt: string,
+    history: ChatMessage[],
+    userMessage: string,
+    onChunk: (chunk: string) => void,
+    signal?: AbortSignal
+): Promise<string> {
+    const request = new AbortController()
+    const cancel = () => request.abort()
+    signal?.addEventListener('abort', cancel, { once: true })
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let expire: (error: Error) => void = () => {}
+    const expired = new Promise<never>((_, reject) => { expire = reject })
+    const restart = () => {
+        clearTimeout(timer)
+        timer = setTimeout(() => {
+            // Reject first: not every SDK honours the abort signal.
+            expire(Object.assign(new Error('Reply timed out'), { name: 'TimeoutError' }))
+            request.abort()
+        }, REPLY_IDLE_TIMEOUT_MS)
+    }
+    restart()
+    try {
+        return await Promise.race([
+            provider.streamChat(prompt, history, userMessage, chunk => {
+                if (request.signal.aborted) return
+                restart()
+                onChunk(chunk)
+            }, request.signal),
+            expired
+        ])
+    } finally {
+        clearTimeout(timer)
+        signal?.removeEventListener('abort', cancel)
+    }
+}
+
 /** Retry an identical recent reply once; never commit the duplicate as a new message. */
 export async function streamStudentReply(
     provider: AIProvider,
@@ -26,7 +68,7 @@ export async function streamStudentReply(
     let prompt = systemPrompt
     for (let attempt = 0; attempt < 2; attempt++) {
         if (signal?.aborted) throw new Error('Aborted')
-        const reply = await provider.streamChat(prompt, history, userMessage, onChunk, signal)
+        const reply = await streamWithIdleTimeout(provider, prompt, history, userMessage, onChunk, signal)
         if (signal?.aborted) throw new Error('Aborted')
         const key = dialogueKey(reply)
         if (key && !previous.includes(key)) return reply

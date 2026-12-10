@@ -82,6 +82,9 @@ const INTENT_NEGATION_REGEX = new RegExp([
   '(?:보내지\\s*마|찍지\\s*마|보여주지\\s*마|필요\\s*없어)'
 ].join('|'), 'i')
 
+// Photos as a topic (hobby, going out) or Sensei offering to show one: not a request to the student.
+const PHOTO_TOPIC_REGEX = /撮るのが(?:趣味|好き)|撮りに(?:行こう|いこう)|(?:見せて|送って)あげ|この(?:写真|画像)を?見て|(?:can|may)\s+i\s+show|(?:给|給)你看/i
+
 /**
  * Detect photo / selfie intent from user's message.
  * Evaluates in priority order: negation -> selfie -> direct photo -> outfit -> activity.
@@ -120,8 +123,8 @@ export function detectPhotoIntent(userMessage: string): PhotoIntentResult {
     }
   }
 
-  // 2. Explicit Photo match
-  if (DIRECT_PHOTO_REGEX.test(trimmed)) {
+  // 2. Explicit Photo match ("写真部" is the photography club, not a photo)
+  if (!PHOTO_TOPIC_REGEX.test(trimmed) && DIRECT_PHOTO_REGEX.test(trimmed.replace(/写真部/g, ''))) {
     return {
       isPhotoRequested: true,
       sceneHint: 'photo',

@@ -106,10 +106,7 @@ describe('Challenger 1 Adversarial Stress Test Suite', () => {
           falsePositives.push(`"${q}" -> triggerType: ${result.triggerType}`)
         }
       }
-      console.log(`[PROBE-1D] Contextual non-photo inquiries triggering false positives: ${falsePositives.length} of ${contextualNonPhotos.length}`)
-      for (const fp of falsePositives) {
-        console.warn(`  [FP Contextual]: ${fp}`)
-      }
+      expect(falsePositives).toEqual([])
     })
 
     it('PROBE-1E: Polite & Subtle Photo Requests (False Negative evaluation)', () => {

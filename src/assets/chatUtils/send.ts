@@ -201,6 +201,8 @@ const tr = (key: string, params?: Record<string, string>): string => String((i18
 export function formatAiErrorMessage(err: any): string {
     const rawMsg = err?.message || String(err || '')
 
+    if (err?.name === 'TimeoutError') return tr('errComm', { detail: tr('errRetryLater') })
+
     // 503 / 502 / 504 / Over capacity
     if (
         rawMsg.includes('503') ||

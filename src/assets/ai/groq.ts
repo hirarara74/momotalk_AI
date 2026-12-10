@@ -213,6 +213,7 @@ export class GroqProvider implements AIProvider {
             }
         }
 
-        throw lastError || new Error('All Groq candidate models failed to produce a reply.')
+        // A 429 seen on any candidate carries the recovery time, so it wins over later 404/5xx errors.
+        throw rateLimited ?? lastError ?? new Error('All Groq candidate models failed to produce a reply.')
     }
 }
