@@ -63,6 +63,6 @@ MomoTalk AI 是一款还原《蔚蓝档案》MomoTalk 界面的沉浸式 AI 对�
 如遇任何问题或有新功能建议，欢迎前往 GitHub 仓库交流：
 
 - 仓库地址: [hirarara74/momotalk_AI](https://github.com/hirarara74/momotalk_AI)
-- 提交反馈: [GitHub Issues](https://github.com/hirarara74/momotalk_AI/issues)
+- 提交反馈: [GitHub Pull Requests](https://github.com/hirarara74/momotalk_AI/pulls)
 
 ![谢谢](../public/img/kyk.gif)

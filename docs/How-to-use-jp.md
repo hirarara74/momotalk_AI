@@ -65,6 +65,6 @@ MomoTalk AI は、『ブルーアーカイブ』に登場するチャットア�
 不具合の報告や新機能の提案は、公式GitHubリポジトリまでお寄せください。
 
 - GitHub: [hirarara74/momotalk_AI](https://github.com/hirarara74/momotalk_AI)
-- Issues: [Issueを投稿する](https://github.com/hirarara74/momotalk_AI/issues)
+- 修正案・提案: [Pull Request を送る](https://github.com/hirarara74/momotalk_AI/pulls)
 
 ![ありがとう](../public/img/kyk.gif)

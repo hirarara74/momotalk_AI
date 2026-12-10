@@ -63,6 +63,6 @@ Click the gear icon in the top right to open Settings:
 If you encounter any issues or have feature requests, please check the GitHub repository:
 
 - GitHub: [hirarara74/momotalk_AI](https://github.com/hirarara74/momotalk_AI)
-- Issues: [Submit an Issue](https://github.com/hirarara74/momotalk_AI/issues)
+- Fixes and ideas: [Open a Pull Request](https://github.com/hirarara74/momotalk_AI/pulls)
 
 ![Thank you](../public/img/kyk.gif)
