@@ -9,6 +9,7 @@
  * Api-Revision header that fails the browser CORS preflight, so generateContent is used.
  */
 import { compressionFile, fileToDataURL } from '../../imgUtils/readFile'
+import { reserveGeminiImage } from '../geminiQuota'
 
 export const DEFAULT_GEMINI_IMAGE_MODEL = 'gemini-nano-banana-3'
 export const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models'
@@ -145,6 +146,8 @@ export async function generateGeminiImage(
   const text = typeof prompt === 'function' ? prompt(Boolean(outfit)) : prompt
   const req = buildGeminiImageRequest(text, apiKey, { model: options?.model, reference, outfit })
 
+  // 課金が起きうる唯一の呼び出し。直前に月の上限を確保し、再試行はしない
+  if (!(await reserveGeminiImage())) throw new Error('Gemini monthly image limit reached')
   const response = await fetch(req.url, {
     method: req.method,
     headers: req.headers,

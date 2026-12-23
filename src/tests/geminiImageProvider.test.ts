@@ -1,14 +1,70 @@
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { buildGeminiImageRequest, buildGeminiPrompt, generateGeminiImage } from '@/assets/imageGen/providers/gemini'
 import { synthesizePrompt } from '@/assets/imageGen/promptSynthesizer'
 import { generateStudentPhoto } from '@/assets/imageGen/imageService'
 import { registerOutfitId } from '@/assets/requestUtils/outfitRegistry'
+import { getGeminiUsedThisMonth, setGeminiMonthlyLimit } from '@/assets/imageGen/geminiQuota'
 
 const imageResponse = () =>
   new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'ok' }, { inlineData: { mimeType: 'image/png', data: 'AAAA' } }] } }] }))
 
 describe('Gemini image provider', () => {
-  afterEach(() => vi.unstubAllGlobals())
+  beforeEach(() => {
+    localStorage.clear()
+    setGeminiMonthlyLimit(5)
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+  const send = () => generateGeminiImage('p', 'k')
+  const limitError = 'monthly image limit'
+
+  it('sends nothing until the user raises the limit from 0', async () => {
+    localStorage.clear()
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(send()).rejects.toThrow(limitError)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('stops at the limit, even for parallel requests', async () => {
+    setGeminiMonthlyLimit(2)
+    const fetchMock = vi.fn().mockImplementation(async () => imageResponse())
+    vi.stubGlobal('fetch', fetchMock)
+    const results = await Promise.allSettled([send(), send(), send(), send(), send()])
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(2)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('counts failed requests and does not retry 429 or 402', async () => {
+    setGeminiMonthlyLimit(2)
+    for (const status of [429, 402]) {
+      const fetchMock = vi.fn().mockResolvedValue(new Response('quota', { status }))
+      vi.stubGlobal('fetch', fetchMock)
+      await expect(send()).rejects.toThrow(String(status))
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    }
+    await expect(send()).rejects.toThrow(limitError)
+  })
+
+  it('counts again from zero in a new month', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 31, 23, 0))
+    setGeminiMonthlyLimit(1)
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => imageResponse()))
+    await send()
+    await expect(send()).rejects.toThrow(limitError)
+    vi.setSystemTime(new Date(2027, 0, 1, 1, 0))
+    expect(getGeminiUsedThisMonth()).toBe(0)
+    await expect(send()).resolves.toContain('data:image/png')
+  })
+
+  it('refuses when the usage record is broken', async () => {
+    localStorage.setItem('gemini-image-usage', 'broken')
+    vi.stubGlobal('fetch', vi.fn())
+    await expect(send()).rejects.toThrow(limitError)
+  })
 
   it('sends the key only to the Gemini API, even with an odd model name', () => {
     for (const model of ['https://evil.example/x', 'gemini-../../x?y', 'flux', undefined]) {

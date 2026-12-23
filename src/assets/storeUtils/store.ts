@@ -1,3 +1,4 @@
+import { setGeminiMonthlyLimit } from '../imageGen/geminiQuota'
 import { DEBUG_MODE } from '../ai/debugMode'
 import { reactive } from 'vue'
 import i18n from '@/locales/i18n'
@@ -283,6 +284,7 @@ export const store = reactive({
         this.imageGenKeys = {}
         this.imageKeyOwner = 'pollinations'
         this.imageGenModel = ''
+        setGeminiMonthlyLimit(0)
         this.setData()
     }
 })

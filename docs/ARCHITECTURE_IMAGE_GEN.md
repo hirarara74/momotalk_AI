@@ -146,6 +146,8 @@ The following table summarizes empirical technical testing conducted directly fr
 
 Gemini には参照画像を2枚送る: 選択中のアイコン（顔・髪・ヘイロー）と、SchaleDB の全身絵（服。選んだ衣装の Id を使う）。全身絵が取れた時は、辞書の服タグを文章から外す。
 
+Gemini は有料になりうるので、`geminiQuota.ts` の月の上限枚数（既定 0 = 送らない）を送信の直前に確保する。失敗も数え、再試行せず Pollinations に戻る。ブラウザ単位の安全弁で、Google の請求を止める保証ではない。
+
 ### 2.4 Technical Selection Rationale
 We adopt a **Dual-Engine Architecture**:
 1. **Default Mode**: Pollinations.ai (Flux) — Instant activation out-of-the-box for all users.

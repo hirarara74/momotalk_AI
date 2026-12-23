@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { store } from '@/assets/storeUtils/store'
 import i18n from '@/locales/i18n'
 import IconClose from '@/components/icons/IconClose.vue'
@@ -9,6 +9,7 @@ import IconX from '@/components/icons/IconX.vue'
 import IconShare from '@/components/icons/IconShare.vue'
 import { getShareIntentUrl, shareApp } from '@/assets/utils/share'
 import { testImageProviderConnection } from '@/assets/imageGen'
+import { getGeminiMonthlyLimit, getGeminiUsedThisMonth, setGeminiMonthlyLimit } from '@/assets/imageGen/geminiQuota'
 import GroqUsage from '@/components/GroqUsage.vue'
 import { DEFAULT_GROQ_BASE_URL } from '@/assets/ai/groq'
 
@@ -45,6 +46,16 @@ const runImageKeyTest = async () => {
     }
 }
 
+const geminiLimit = ref(getGeminiMonthlyLimit())
+const geminiUsed = ref(getGeminiUsedThisMonth())
+watch(() => [store.showSettingDialog, store.settingDialogPage, store.imageGenProvider], () => {
+    geminiLimit.value = getGeminiMonthlyLimit()
+    geminiUsed.value = getGeminiUsedThisMonth()
+})
+const saveGeminiLimit = (event: Event) => {
+    geminiLimit.value = setGeminiMonthlyLimit((event.target as HTMLInputElement).value)
+    ;(event.target as HTMLInputElement).value = String(geminiLimit.value)
+}
 
 // モデル名はプロバイダごとに別物なので、切替時はそのプロバイダの既定に戻す
 const DEFAULT_IMAGE_MODELS = {
@@ -505,6 +516,23 @@ const onProviderChange = () => {
                                         </div>
                                     </label>
                                 </div>
+                            </div>
+
+                            <!-- Gemini: 月の上限枚数（既定 0 = 生成しない） -->
+                            <div v-if="store.imageGenProvider === 'gemini'" class="settings-row settings-row--column" style="margin-top: 10px;">
+                                <label class="row-label" for="gemini-monthly-limit">{{ $t('geminiLimitLabel') }}</label>
+                                <input
+                                    id="gemini-monthly-limit"
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    class="ai-input"
+                                    :value="geminiLimit"
+                                    @change="saveGeminiLimit"
+                                    style="width: 120px; padding: 8px 12px; border: 1px solid #dce5ec; border-radius: 6px; font-size: 14px;"
+                                />
+                                <span style="font-size: 12px;">{{ $t('geminiLimitUsage', { used: geminiUsed, limit: geminiLimit }) }}</span>
+                                <span style="font-size: 11px; color: #c0392b; line-height: 1.5;">{{ $t('geminiLimitNotice') }}</span>
                             </div>
 
                             <!-- 3. BYOK API Key Input (when non-pollinations is selected) -->

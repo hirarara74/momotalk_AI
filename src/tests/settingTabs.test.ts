@@ -130,3 +130,18 @@ describe('写真・画像はβ版で、初期状態ではオフ', () => {
         expect(store.imageGenEnabled).toBe(false)
     })
 })
+
+describe('Gemini の月の上限', () => {
+    it('既定は0枚で、料金と安全弁の注意を出し、利用者の入力だけで上がる', async () => {
+        store.imageGenProvider = 'gemini'
+        await mount()
+        const input = host.querySelector<HTMLInputElement>('#gemini-monthly-limit')!
+        expect(input.value).toBe('0')
+        expect(input.parentElement!.textContent).toContain(t('geminiLimitNotice'))
+        input.value = '3'
+        input.dispatchEvent(new Event('change'))
+        expect(localStorage.getItem('gemini-image-monthly-limit')).toBe('3')
+        store.resetData()
+        expect(localStorage.getItem('gemini-image-monthly-limit')).toBe('0')
+    })
+})
