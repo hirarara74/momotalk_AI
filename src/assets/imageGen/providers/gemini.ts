@@ -90,7 +90,7 @@ export function buildGeminiPrompt(scene: GeminiScene): string {
     scene.studentReply ? `${name}: "${chatLine(scene.studentReply)}"` : '',
     scene.sceneTags?.length ? `Shot notes: ${scene.sceneTags.map(spaced).join(', ')}` : '',
     `If the chat does not say the time of day, it is ${time}.`,
-    'Framing: a casual smartphone photo sharing this moment, with a detailed background. If it is a selfie, she holds the phone at arm\'s length, so the phone itself is out of frame.',
+    'Framing: a casual smartphone photo sharing this moment, taken at eye level and framed from the waist up, with a detailed background. If it is a selfie, she holds the phone at arm\'s length, so the phone itself is out of frame.',
     'All-ages and non-sexual. She is the only person. No text, captions, watermark or app interface.'
   ].filter(Boolean).join('\n')
 }
