@@ -45,7 +45,7 @@ export const store = reactive({
     // Image Generation Extension Settings
     // β版機能。初期状態はオフ
     imageGenEnabled: false,
-    imageGenProvider: 'pollinations' as 'pollinations' | 'fal' | 'together' | 'openai' | 'stability',
+    imageGenProvider: 'pollinations' as 'pollinations' | 'fal' | 'together' | 'openai' | 'stability' | 'gemini',
     imageGenApiKey: '',
     /** 画像生成の鍵はプロバイダごとに分ける。imageGenApiKey は imageKeyOwner の鍵 */
     imageGenKeys: {} as Record<string, string>,
@@ -237,7 +237,7 @@ export const store = reactive({
         if (imageGenProviderData != null) {
             try {
                 const parsed = JSON.parse(imageGenProviderData)
-                if (parsed === 'pollinations' || parsed === 'fal' || parsed === 'together' || parsed === 'openai' || parsed === 'stability') {
+                if (parsed === 'pollinations' || parsed === 'fal' || parsed === 'together' || parsed === 'openai' || parsed === 'stability' || parsed === 'gemini') {
                     this.imageGenProvider = parsed
                 } else {
                     this.imageGenProvider = 'pollinations'

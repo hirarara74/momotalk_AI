@@ -46,29 +46,20 @@ const runImageKeyTest = async () => {
 }
 
 
+// モデル名はプロバイダごとに別物なので、切替時はそのプロバイダの既定に戻す
+const DEFAULT_IMAGE_MODELS = {
+    pollinations: 'flux',
+    fal: 'fal-ai/flux/schnell',
+    together: 'black-forest-labs/FLUX.1-schnell',
+    openai: 'dall-e-3',
+    stability: 'stable-diffusion-xl-1024-v1-0',
+    gemini: 'gemini-nano-banana-3'
+}
+
 const onImageProviderChange = () => {
     store.switchImageProviderKey()
-    if (store.imageGenProvider === 'pollinations') {
-        if (!store.imageGenModel || store.imageGenModel.includes('fal-ai') || store.imageGenModel.includes('black-forest-labs')) {
-            store.imageGenModel = 'flux'
-        }
-    } else if (store.imageGenProvider === 'fal') {
-        if (!store.imageGenModel || store.imageGenModel === 'flux' || store.imageGenModel.includes('black-forest-labs')) {
-            store.imageGenModel = 'fal-ai/flux/schnell'
-        }
-    } else if (store.imageGenProvider === 'together') {
-        if (!store.imageGenModel || store.imageGenModel === 'flux' || store.imageGenModel.includes('fal-ai')) {
-            store.imageGenModel = 'black-forest-labs/FLUX.1-schnell'
-        }
-    } else if (store.imageGenProvider === 'openai') {
-        if (!store.imageGenModel || !store.imageGenModel.startsWith('dall-e')) {
-            store.imageGenModel = 'dall-e-3'
-        }
-    } else if (store.imageGenProvider === 'stability') {
-        if (!store.imageGenModel || !store.imageGenModel.includes('stable-diffusion')) {
-            store.imageGenModel = 'stable-diffusion-xl-1024-v1-0'
-        }
-    }
+    store.imageGenModel = DEFAULT_IMAGE_MODELS[store.imageGenProvider]
+    imageKeyTestResult.value = null
     store.setData()
 }
 
@@ -498,6 +489,21 @@ const onProviderChange = () => {
                                             <span style="font-size: 11px; color: #7f8c8d;">{{ $t('stabilityDesc') }}</span>
                                         </div>
                                     </label>
+
+                                    <label class="custom-radio" style="align-items: flex-start;">
+                                        <input
+                                            type="radio"
+                                            value="gemini"
+                                            name="imageGenProvider"
+                                            v-model="store.imageGenProvider"
+                                            @change="onImageProviderChange()"
+                                        />
+                                        <span class="radio-mark" style="margin-top: 2px;"></span>
+                                        <div style="display: flex; flex-direction: column; gap: 2px;">
+                                            <span class="radio-text" style="font-weight: 500;">Google Gemini (BYOK)</span>
+                                            <span style="font-size: 11px; color: #7f8c8d;">{{ $t('geminiImageDesc') }}</span>
+                                        </div>
+                                    </label>
                                 </div>
                             </div>
 
@@ -536,6 +542,9 @@ const onProviderChange = () => {
                                     </span>
                                     <span v-else-if="store.imageGenProvider === 'stability'">
                                         {{ $t('imageGenKeyNoticePrefix') }}<a href="https://platform.stability.ai/account/keys" target="_blank" rel="noopener noreferrer" style="color: #2888e2; text-decoration: underline;">Stability AI Keys</a>{{ $t('imageGenKeyNoticeSuffix') }}
+                                    </span>
+                                    <span v-else-if="store.imageGenProvider === 'gemini'">
+                                        {{ $t('imageGenKeyNoticePrefix') }}<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color: #2888e2; text-decoration: underline;">Google AI Studio</a>{{ $t('imageGenKeyNoticeSuffix') }}
                                     </span>
                                 </div>
                                 <div class="api-key-security-badge" style="font-size: 11px; color: #2e7d32; background: #e8f5e9; padding: 6px 10px; border-radius: 6px; margin-top: 6px; display: flex; align-items: flex-start; gap: 6px; line-height: 1.4;">
@@ -592,7 +601,7 @@ const onProviderChange = () => {
                                 <input
                                     type="text"
                                     class="ai-input"
-                                    :placeholder="store.imageGenProvider === 'fal' ? 'fal-ai/flux/schnell' : (store.imageGenProvider === 'together' ? 'black-forest-labs/FLUX.1-schnell' : (store.imageGenProvider === 'openai' ? 'dall-e-3' : (store.imageGenProvider === 'stability' ? 'stable-diffusion-xl-1024-v1-0' : 'flux')))"
+                                    :placeholder="store.imageGenProvider === 'gemini' ? 'gemini-nano-banana-3' : store.imageGenProvider === 'fal' ? 'fal-ai/flux/schnell' : (store.imageGenProvider === 'together' ? 'black-forest-labs/FLUX.1-schnell' : (store.imageGenProvider === 'openai' ? 'dall-e-3' : (store.imageGenProvider === 'stability' ? 'stable-diffusion-xl-1024-v1-0' : 'flux')))"
                                     v-model="store.imageGenModel"
                                     @change="store.setData()"
                                     style="width: 100%; box-sizing: border-box; padding: 8px 12px; border: 1px solid #dce5ec; border-radius: 6px; font-size: 14px; outline: none;"
@@ -683,6 +692,18 @@ const onProviderChange = () => {
                                         @click="store.imageGenModel = 'dall-e-2'; store.setData()"
                                     >
                                         dall-e-2 ({{ $t('modelNoteStandardFast') }})
+                                    </button>
+                                </div>
+                                <div v-else-if="store.imageGenProvider === 'gemini'" style="display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap;">
+                                    <button
+                                        v-for="model in ['gemini-nano-banana-3', 'gemini-3-pro-image']"
+                                        :key="model"
+                                        type="button"
+                                        class="model-chip"
+                                        :class="{ active: store.imageGenModel === model }"
+                                        @click="store.imageGenModel = model; store.setData()"
+                                    >
+                                        {{ model }}
                                     </button>
                                 </div>
                                 <div v-else-if="store.imageGenProvider === 'stability'" style="display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap;">

@@ -11,6 +11,7 @@
   "togetherDesc": "FLUX.1 Schnell（要APIキー: Together AI）",
   "openaiDesc": "超美麗・高安定（要APIキー: OpenAI DALL-E 3）",
   "stabilityDesc": "アニメ特化SDXL（要APIキー: Stability AI）",
+  "geminiImageDesc": "高画質・有料（要APIキー: 1枚 約$0.03〜）。生徒のアイコンを参照画像としてGoogleに送ります",
   "takingPhotoPlaceholder": "📷 撮影中...",
   "savePhoto": "画像を保存",
   "photoGenerationFailed": "画像の生成に失敗しました",

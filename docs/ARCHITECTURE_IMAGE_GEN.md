@@ -138,6 +138,12 @@ The following table summarizes empirical technical testing conducted directly fr
   ```
 - **Official Policy**: Replicate enforces API security by disabling browser client-side CORS to prevent user token theft. Without introducing a custom server backend (violating our serverless SPA architecture), Replicate cannot be used.
 
+#### Google Gemini / Nano Banana (BYOK, added 2026-12-23)
+- **Protocol**: `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` with `x-goog-api-key`
+- **Models**: `gemini-nano-banana-3` (default, $0.0336 per 1K image), `gemini-3-pro-image` ($0.134). No free tier. Check the [pricing page](https://ai.google.dev/gemini-api/docs/pricing) before relying on these numbers.
+- **Character reference**: the student icon is sent as `inlineData`. The result is shrunk to 768px before it is saved in chat history.
+- **Not used**: the Interactions API examples in the docs send `Api-Revision`, which the browser CORS preflight rejects (403).
+
 ### 2.4 Technical Selection Rationale
 We adopt a **Dual-Engine Architecture**:
 1. **Default Mode**: Pollinations.ai (Flux) — Instant activation out-of-the-box for all users.

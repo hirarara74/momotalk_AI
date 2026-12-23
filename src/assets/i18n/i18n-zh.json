@@ -11,6 +11,7 @@
   "togetherDesc": "FLUX.1 Schnell (Together AI)",
   "openaiDesc": "画质极高·高度稳定 (OpenAI DALL-E 3)",
   "stabilityDesc": "动画特化SDXL (Stability AI)",
+  "geminiImageDesc": "高画质、付费（需要API密钥，每张约$0.03起）。会将学生头像作为参考图发送给Google",
   "takingPhotoPlaceholder": "📷 拍摄中...",
   "savePhoto": "保存图片",
   "photoGenerationFailed": "图片生成失败",

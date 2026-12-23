@@ -6,7 +6,7 @@ export const validateImageFileSize = (size: number, maxBytes: number = MAX_IMAGE
     return size <= maxBytes
 }
 
-const fileToDataURL = (file: Blob): Promise<any> => {
+export const fileToDataURL = (file: Blob): Promise<any> => {
     return new Promise((resolve) => {
         const reader = new FileReader()
         reader.onloadend = (e) => resolve((e.target as FileReader).result)

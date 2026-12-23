@@ -1,0 +1,39 @@
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { buildGeminiImageRequest, generateGeminiImage } from '@/assets/imageGen/providers/gemini'
+import { generateStudentPhoto } from '@/assets/imageGen/imageService'
+
+const imageResponse = () =>
+  new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'ok' }, { inlineData: { mimeType: 'image/png', data: 'AAAA' } }] } }] }))
+
+describe('Gemini image provider', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('sends the key only to the Gemini API, even with an odd model name', () => {
+    for (const model of ['https://evil.example/x', 'gemini-../../x?y', 'flux', undefined]) {
+      expect(buildGeminiImageRequest('p', 'k', { model }).url).toBe(
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-3:generateContent'
+      )
+    }
+  })
+
+  it('attaches the student icon as a reference and returns a data URL', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: true, blob: async () => new Blob(['icon'], { type: 'image/webp' }) })
+      .mockResolvedValueOnce(imageResponse())
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(generateGeminiImage('p', 'k', { referenceImageUrl: 'https://example.test/a.webp' }))
+      .resolves.toBe('data:image/png;base64,AAAA')
+    const parts = JSON.parse(fetchMock.mock.calls[1][1].body).contents[0].parts
+    expect(parts[1].inlineData.mimeType).toBe('image/webp')
+  })
+
+  it('falls back to Pollinations without the Gemini model name', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('no credit', { status: 402 })))
+    const url = await generateStudentPhoto(10010, { userMessage: '自撮り送って' }, {
+      enabled: true, provider: 'gemini', apiKey: 'k', model: 'gemini-nano-banana-3'
+    })
+    expect(url).toContain('image.pollinations.ai')
+    expect(url).not.toContain('gemini')
+  })
+})

@@ -11,6 +11,7 @@
   "togetherDesc": "FLUX.1 Schnell (Together AI)",
   "openaiDesc": "초고품질·안정적 (OpenAI DALL-E 3)",
   "stabilityDesc": "애니메이션 특화 SDXL (Stability AI)",
+  "geminiImageDesc": "고화질·유료 (API 키 필요, 장당 약 $0.03부터). 학생 아이콘을 참조 이미지로 Google에 전송합니다",
   "takingPhotoPlaceholder": "📷 촬영 중...",
   "savePhoto": "사진 저장",
   "photoGenerationFailed": "이미지 생성 실패",

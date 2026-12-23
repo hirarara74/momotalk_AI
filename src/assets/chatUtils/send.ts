@@ -793,6 +793,7 @@ export async function triggerAIReply(
                     userMessage: userMessageText,
                     studentReplyText: finalDialogue,
                     sceneTags: sceneTagsList.length > 0 ? sceneTagsList : undefined,
+                    referenceImageUrl: targetStudent.Avatar,
                     locale: store.language
                 },
                 {

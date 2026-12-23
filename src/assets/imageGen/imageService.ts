@@ -13,10 +13,15 @@ import {
   generateTogetherImage,
   generateOpenAiImage,
   generateStabilityImage,
-  checkStabilityBalance
+  checkStabilityBalance,
+  generateGeminiImage,
+  resolveGeminiImageModel,
+  GEMINI_API_BASE
 } from './providers'
 
 export const DEFAULT_PHOTO_TIMEOUT_MS = 15000
+// Gemini の画像モデルは考えてから描くため長めに待つ
+export const GEMINI_PHOTO_TIMEOUT_MS = 60000
 
 export interface GeneratePhotoContext {
   userMessage: string
@@ -26,6 +31,8 @@ export interface GeneratePhotoContext {
   locale?: string
   timeoutMs?: number
   signal?: AbortSignal
+  /** 生徒アイコン。参照画像に対応するプロバイダだけが使う */
+  referenceImageUrl?: string
 }
 
 /**
@@ -156,7 +163,7 @@ export async function generateStudentPhoto(
   const ctx: GeneratePhotoContext =
     typeof context === 'string' ? { userMessage: context } : context || { userMessage: '' }
 
-  const timeoutMs = ctx.timeoutMs ?? DEFAULT_PHOTO_TIMEOUT_MS
+  const timeoutMs = ctx.timeoutMs ?? (config.provider === 'gemini' ? GEMINI_PHOTO_TIMEOUT_MS : DEFAULT_PHOTO_TIMEOUT_MS)
   const controller = new AbortController()
 
   // Link caller signal if provided
@@ -282,6 +289,20 @@ export async function generateStudentPhoto(
           }
         }
       }
+    } else if (provider === 'gemini') {
+      const apiKey = typeof config.apiKey === 'string' ? config.apiKey.trim() : ''
+      try {
+        if (!apiKey) throw new Error('Gemini API key is missing')
+        imageUrl = await generateGeminiImage(prompt, apiKey, {
+          signal: controller.signal,
+          model: config.model,
+          referenceImageUrl: ctx.referenceImageUrl
+        })
+      } catch (geminiError) {
+        console.warn('[ImageService] Gemini generation failed, falling back to Pollinations.ai:', geminiError)
+        // Gemini のモデル名は渡さない（Pollinations には無い）
+        imageUrl = await generatePollinationsImage(prompt, { signal: controller.signal })
+      }
     } else {
       // Default: Pollinations (Zero-Key)
       try {
@@ -332,6 +353,22 @@ export async function testImageProviderConnection(
     return {
       success: false,
       message: 'APIキーが入力されていません。'
+    }
+  }
+
+  if (normProvider === 'gemini') {
+    // モデル情報の取得は無料。鍵とモデル名を確かめる（残高はここでは分からない）
+    try {
+      const res = await fetch(`${GEMINI_API_BASE}/${resolveGeminiImageModel(model)}`, {
+        headers: { 'x-goog-api-key': cleanKey }
+      })
+      if (res.ok) {
+        return { success: true, message: 'Gemini API 接続成功！' }
+      }
+      const errText = await res.text().catch(() => '')
+      return { success: false, message: `Gemini API 認証エラー (${res.status}): ${errText.slice(0, 100)}` }
+    } catch (e: any) {
+      return { success: false, message: `Gemini API 接続エラー: ${e?.message || String(e)}` }
     }
   }
 

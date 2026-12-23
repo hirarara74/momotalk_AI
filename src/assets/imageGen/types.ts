@@ -3,7 +3,7 @@
  * Covers providers, visual dictionary profiles, intent detection, and prompt synthesis.
  */
 
-export type ImageGenProviderType = 'pollinations' | 'fal' | 'together' | 'openai' | 'stability';
+export type ImageGenProviderType = 'pollinations' | 'fal' | 'together' | 'openai' | 'stability' | 'gemini';
 
 /**
  * Visual profile defining canonical Danbooru tags for a Blue Archive character.
