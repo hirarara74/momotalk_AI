@@ -226,6 +226,7 @@ export function synthesizePrompt(options: PromptSynthesisOptions): SynthesizedPr
     prompt: fullPositiveTags.join(', '),
     negativePrompt: fullNegativeTags.join(', '),
     characterTags,
+    outfitTags,
     sceneTags
   }
 }

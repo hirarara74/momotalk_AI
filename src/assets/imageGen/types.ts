@@ -47,6 +47,8 @@ export interface PromptSynthesisOptions {
 export interface SynthesizedPrompt {
   prompt: string;
   negativePrompt: string;
+  /** characterTags のうち服のタグ */
+  outfitTags: string[]
   characterTags: string[];
   sceneTags: string[];
 }

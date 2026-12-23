@@ -85,7 +85,7 @@ export const STUDENT_VISUAL_PROFILES: Record<number, CharacterVisualProfile> = {
     eyes: ['blue_eyes', 'light_blue_eyes', 'black_pupil', 'white_pupil'],
     features: ['wolf_ears', 'animal_ears', 'ear_piercing'],
     outfits: {
-      default: ['abydos_school_uniform', 'sailor_collar', 'white_shirt', 'blue_necktie', 'blue_scarf', 'black_skirt', 'black_thighhighs'],
+      default: ['abydos_school_uniform', 'navy_blazer', 'white_shirt', 'blue_necktie', 'blue_scarf', 'plaid_pleated_skirt', 'white_kneehighs'],
       cycling: ['cycling_suit', 'cycling_shorts', 'bicycle_helmet'],
       swimsuit: ['school_swimsuit', 'blue_swimsuit']
     }

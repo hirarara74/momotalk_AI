@@ -6,6 +6,7 @@
 
 import type { ImageGenConfig, PromptSynthesisOptions } from './types'
 import { resolveStudentId } from './characterDictionary'
+import { getOutfitIdForAvatar } from '../requestUtils/outfitRegistry'
 import { synthesizePrompt } from './promptSynthesizer'
 import {
   generatePollinationsImage,
@@ -294,7 +295,10 @@ export async function generateStudentPhoto(
       const apiKey = typeof config.apiKey === 'string' ? config.apiKey.trim() : ''
       try {
         if (!apiKey) throw new Error('Gemini API key is missing')
-        const scenePrompt = buildGeminiPrompt({
+        // 全身絵（衣装違いを選んでいればその衣装）。無い生徒は 404 になり、文章の指定だけで描く
+        const portraitId = getOutfitIdForAvatar(ctx.referenceImageUrl) ?? resolveStudentId(studentIdOrName)
+        const scenePrompt = (outfitShown: boolean) => buildGeminiPrompt({
+          shownOutfit: outfitShown ? synthesized.outfitTags : [],
           characterTags: synthesized.characterTags,
           userMessage: ctx.userMessage,
           studentReply: ctx.studentReplyText,
@@ -303,7 +307,8 @@ export async function generateStudentPhoto(
         imageUrl = await generateGeminiImage(scenePrompt, apiKey, {
           signal: controller.signal,
           model: config.model,
-          referenceImageUrl: ctx.referenceImageUrl
+          referenceImageUrl: ctx.referenceImageUrl,
+          outfitImageUrl: portraitId ? `https://schaledb.com/images/student/portrait/${portraitId}.webp` : undefined
         })
       } catch (geminiError) {
         console.warn('[ImageService] Gemini generation failed, falling back to Pollinations.ai:', geminiError)

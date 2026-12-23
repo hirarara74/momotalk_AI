@@ -15,8 +15,10 @@ export const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta
 
 export interface GeminiImageOptions {
   model?: string
-  /** Character icon sent as a visual reference */
+  /** Character icon: face, hair and halo reference */
   referenceImageUrl?: string
+  /** Full-body art: clothing reference */
+  outfitImageUrl?: string
   signal?: AbortSignal
 }
 
@@ -25,15 +27,24 @@ export function resolveGeminiImageModel(model?: string): string {
   return model && /^gemini-[a-z0-9.-]+$/.test(model) ? model : DEFAULT_GEMINI_IMAGE_MODEL
 }
 
+type Reference = { mimeType: string; data: string } | null | undefined
+
 export function buildGeminiImageRequest(
   prompt: string,
   apiKey: string,
-  options?: { model?: string; reference?: { mimeType: string; data: string } | null }
+  options?: { model?: string; reference?: Reference; outfit?: Reference }
 ): { url: string; method: string; headers: Record<string, string>; body: string } {
-  const reference = options?.reference
-  const instruction = reference
-    ? `${prompt}\nThe attached icon shows her: match the face, hairstyle and hair colour, eye colours and halo shape. Do not copy its pose, framing or background.`
-    : prompt
+  const { reference, outfit } = options || {}
+  const instruction = [
+    prompt,
+    reference
+      ? 'The attached icon shows her: match the face, hairstyle and hair colour, eye colours and halo shape. Do not copy its pose, framing or background.'
+      : '',
+    outfit
+      ? `The ${reference ? 'second' : 'attached'} image is her official full-body art: dress her in exactly these clothes and accessories (same garments, colours and patterns), unless the chat calls for different ones. Do not copy its pose, weapons, bags or blank background unless the chat mentions them.`
+      : ''
+  ].filter(Boolean).join('\n')
+  const images = [reference, outfit].flatMap((image) => (image ? [{ inlineData: image }] : []))
 
   return {
     url: `${GEMINI_API_BASE}/${resolveGeminiImageModel(options?.model)}:generateContent`,
@@ -43,7 +54,7 @@ export function buildGeminiImageRequest(
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
-      contents: [{ parts: [{ text: instruction }, ...(reference ? [{ inlineData: reference }] : [])] }],
+      contents: [{ parts: [{ text: instruction }, ...images] }],
       generationConfig: {
         responseModalities: ['TEXT', 'IMAGE'],
         imageConfig: { aspectRatio: '1:1', imageSize: '1K' }
@@ -59,6 +70,8 @@ export interface GeminiScene {
   studentReply?: string
   /** [PHOTO: ...] directive tags written by the chat model */
   sceneTags?: string[]
+  /** Clothing tags to leave out because the full-body art shows the clothes */
+  shownOutfit?: string[]
   hour?: number
 }
 
@@ -77,7 +90,7 @@ export function buildGeminiPrompt(scene: GeminiScene): string {
     ? spaced(nameTag.replace('_(blue_archive)', '')).replace(/\b\w/g, (c) => c.toUpperCase())
     : 'the student'
   const looks = scene.characterTags
-    .filter((t) => t !== nameTag && !['1girl', 'solo', 'blue_archive'].includes(t))
+    .filter((t) => t !== nameTag && !['1girl', 'solo', 'blue_archive', ...(scene.shownOutfit || [])].includes(t))
     .map(spaced)
   const hour = scene.hour ?? new Date().getHours()
   const time = hour >= 5 && hour < 9 ? 'early morning' : hour < 16 && hour >= 9 ? 'daytime' : hour >= 16 && hour < 19 ? 'early evening' : 'night'
@@ -121,12 +134,16 @@ async function shrink(dataUrl: string, mimeType: string): Promise<string> {
 
 /** Resolves with a data URL of the generated image */
 export async function generateGeminiImage(
-  prompt: string,
+  prompt: string | ((outfitShown: boolean) => string),
   apiKey: string,
   options?: GeminiImageOptions
 ): Promise<string> {
-  const reference = await loadReference(options?.referenceImageUrl, options?.signal)
-  const req = buildGeminiImageRequest(prompt, apiKey, { model: options?.model, reference })
+  const [reference, outfit] = await Promise.all([
+    loadReference(options?.referenceImageUrl, options?.signal),
+    loadReference(options?.outfitImageUrl, options?.signal)
+  ])
+  const text = typeof prompt === 'function' ? prompt(Boolean(outfit)) : prompt
+  const req = buildGeminiImageRequest(text, apiKey, { model: options?.model, reference, outfit })
 
   const response = await fetch(req.url, {
     method: req.method,

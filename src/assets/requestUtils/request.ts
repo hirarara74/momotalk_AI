@@ -3,7 +3,7 @@ import { studentInfo, LocalStudent } from './interface'
 import { Traditionalized } from '../utils/tw_cn'
 import { dateFormat, SupportedLanguage } from './dateFormat'
 import { foldOutfitStudents } from './outfits'
-import { registerOutfitAvatars } from './outfitRegistry'
+import { registerOutfitAvatars, registerOutfitId } from './outfitRegistry'
 
 const resourceInstance = new Resource()
 await resourceInstance.loadConfig()
@@ -124,7 +124,11 @@ const getStudents = async (rawLng: string) => {
         if (labels) {
             newStudent.AvatarOutfits = labels
             // 選んだアイコンの衣装をプロンプトへ反映できるよう、アイコンURL→衣装名を登録する
-            newStudent.Avatars.forEach((avatar, i) => registerOutfitAvatars(avatar, labels[i]))
+            newStudent.Avatars.forEach((avatar, i) => {
+                registerOutfitAvatars(avatar, labels[i])
+                const variant = labels[i] ? outfits.get(localItem.Id)?.find((v) => v.Related?.ItemType === labels[i]) : undefined
+                registerOutfitId(avatar, variant?.Id)
+            })
         }
         tools.fillNickname(newStudent, localItem)
         // 衣装違いの呼び名でも検索できるように、基本生徒の呼び名へ追加する

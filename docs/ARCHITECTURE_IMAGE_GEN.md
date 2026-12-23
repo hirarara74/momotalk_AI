@@ -144,6 +144,8 @@ The following table summarizes empirical technical testing conducted directly fr
 - **Character reference**: the student icon is sent as `inlineData`. The result is shrunk to 768px before it is saved in chat history.
 - **Not used**: the Interactions API examples in the docs send `Api-Revision`, which the browser CORS preflight rejects (403).
 
+Gemini には参照画像を2枚送る: 選択中のアイコン（顔・髪・ヘイロー）と、SchaleDB の全身絵（服。選んだ衣装の Id を使う）。全身絵が取れた時は、辞書の服タグを文章から外す。
+
 ### 2.4 Technical Selection Rationale
 We adopt a **Dual-Engine Architecture**:
 1. **Default Mode**: Pollinations.ai (Flux) — Instant activation out-of-the-box for all users.
