@@ -11,7 +11,7 @@
   "togetherDesc": "FLUX.1 Schnell (Together AI)",
   "openaiDesc": "High Quality & Highly Reliable (OpenAI DALL-E 3)",
   "stabilityDesc": "Anime SDXL (Stability AI)",
-  "geminiImageDesc": "High quality, paid (API key required, from about $0.03 per image). The student icon is sent to Google as a reference image",
+  "geminiImageDesc": "High quality, paid (API key required, from about $0.03 per image). The student icon and the last exchange are sent to Google",
   "takingPhotoPlaceholder": "📷 Taking photo...",
   "savePhoto": "Save Photo",
   "photoGenerationFailed": "Failed to generate photo",

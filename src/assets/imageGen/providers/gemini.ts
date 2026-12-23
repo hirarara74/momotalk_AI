@@ -31,13 +31,9 @@ export function buildGeminiImageRequest(
   options?: { model?: string; reference?: { mimeType: string; data: string } | null }
 ): { url: string; method: string; headers: Record<string, string>; body: string } {
   const reference = options?.reference
-  const instruction = [
-    'Draw one all-ages 2D anime illustration in the Blue Archive style. No text or watermark.',
-    reference
-      ? 'The attached icon is only a character design reference (face, hair, eyes, halo). Draw a new picture of the same character in the scene described by the tags.'
-      : '',
-    `Tags: ${prompt}`
-  ].filter(Boolean).join('\n')
+  const instruction = reference
+    ? `${prompt}\nThe attached icon shows her: match the face, hairstyle and hair colour, eye colours and halo shape. Do not copy its pose, framing or background.`
+    : prompt
 
   return {
     url: `${GEMINI_API_BASE}/${resolveGeminiImageModel(options?.model)}:generateContent`,
@@ -54,6 +50,49 @@ export function buildGeminiImageRequest(
       }
     })
   }
+}
+
+export interface GeminiScene {
+  /** Danbooru identity tags from synthesizePrompt */
+  characterTags: string[]
+  userMessage?: string
+  studentReply?: string
+  /** [PHOTO: ...] directive tags written by the chat model */
+  sceneTags?: string[]
+  hour?: number
+}
+
+const spaced = (tag: string) => tag.replace(/_/g, ' ')
+/** Chat text can carry an attached data: image; keep only a short piece of the words */
+const chatLine = (text?: string) =>
+  (text || '').replace(/data:image\/[^\s"'>]+|<[^>]*>/g, '').trim().slice(0, 300)
+
+/**
+ * Gemini follows a described scene better than a tag list, so the chat itself is the scene.
+ * https://ai.google.dev/gemini-api/docs/generate-content/image-generation (Prompting guide)
+ */
+export function buildGeminiPrompt(scene: GeminiScene): string {
+  const nameTag = scene.characterTags.find((t) => t.endsWith('_(blue_archive)'))
+  const name = nameTag
+    ? spaced(nameTag.replace('_(blue_archive)', '')).replace(/\b\w/g, (c) => c.toUpperCase())
+    : 'the student'
+  const looks = scene.characterTags
+    .filter((t) => t !== nameTag && !['1girl', 'solo', 'blue_archive'].includes(t))
+    .map(spaced)
+  const hour = scene.hour ?? new Date().getHours()
+  const time = hour >= 5 && hour < 9 ? 'early morning' : hour < 16 && hour >= 9 ? 'daytime' : hour >= 16 && hour < 19 ? 'early evening' : 'night'
+
+  return [
+    `Create one 2D anime illustration in the clean, soft cel-shaded style of Blue Archive official art. It is a photo that ${name}, a student in Blue Archive, sends to her teacher ("Sensei") in a chat app.`,
+    `Her usual look: ${looks.join(', ')}. Change the clothes only if the chat calls for different ones.`,
+    'Base the place, action and expression on this chat (it may be in any language):',
+    `Sensei: "${chatLine(scene.userMessage)}"`,
+    scene.studentReply ? `${name}: "${chatLine(scene.studentReply)}"` : '',
+    scene.sceneTags?.length ? `Shot notes: ${scene.sceneTags.map(spaced).join(', ')}` : '',
+    `If the chat does not say the time of day, it is ${time}.`,
+    'Framing: a casual smartphone photo sharing this moment, with a detailed background. If it is a selfie, she holds the phone at arm\'s length, so the phone itself is out of frame.',
+    'All-ages and non-sexual. She is the only person. No text, captions, watermark or app interface.'
+  ].filter(Boolean).join('\n')
 }
 
 /** Returns null when the icon cannot be used; generation then runs from the text prompt alone */

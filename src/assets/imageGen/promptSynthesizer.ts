@@ -142,7 +142,13 @@ export function synthesizePrompt(options: PromptSynthesisOptions): SynthesizedPr
   charTagList.push(...profile.features)
 
   const outfitTags = resolveOutfitTags(profile, options.outfitVariant, contextText)
-  charTagList.push(...outfitTags)
+  // 場面が別の服を指定しているのに専用の衣装タグが無い時は、普段着を混ぜない
+  const otherClothes = /swimsuit|bikini|pajamas?|yukata|kimono|水着|パジャマ|浴衣/i.test(
+    `${options.userMessage || ''} ${(options.sceneTags || []).join(' ')}`
+  )
+  if (!otherClothes || outfitTags !== (profile.outfits.default || Object.values(profile.outfits)[0])) {
+    charTagList.push(...outfitTags)
+  }
 
   const characterTags = deduplicateTags(charTagList)
 

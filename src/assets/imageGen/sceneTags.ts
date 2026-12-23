@@ -231,7 +231,9 @@ export function inferSceneFromContext(text: string): string[] {
   const tags: Set<string> = new Set()
 
   // Location detection
-  if (/カフェ|喫茶|お茶|ケーキ|パフェ|紅茶|cafe|coffee|tea|dessert|cake|카페|디저트/i.test(lower)) {
+  if (/屋上|rooftop|옥상|天台|頂樓/i.test(lower)) {
+    LOCATION_TAGS.rooftop.forEach(t => tags.add(t))
+  } else if (/カフェ|喫茶|お茶|ケーキ|パフェ|紅茶|cafe|coffee|tea|dessert|cake|카페|디저트/i.test(lower)) {
     LOCATION_TAGS.cafe.forEach(t => tags.add(t))
     POSE_TAGS.sitting.forEach(t => tags.add(t))
   } else if (/教室|授業|学校|放課後|勉強|classroom|school|study|class|교실|수업/i.test(lower)) {

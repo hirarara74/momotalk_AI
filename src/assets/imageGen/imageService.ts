@@ -15,6 +15,7 @@ import {
   generateStabilityImage,
   checkStabilityBalance,
   generateGeminiImage,
+  buildGeminiPrompt,
   resolveGeminiImageModel,
   GEMINI_API_BASE
 } from './providers'
@@ -293,7 +294,13 @@ export async function generateStudentPhoto(
       const apiKey = typeof config.apiKey === 'string' ? config.apiKey.trim() : ''
       try {
         if (!apiKey) throw new Error('Gemini API key is missing')
-        imageUrl = await generateGeminiImage(prompt, apiKey, {
+        const scenePrompt = buildGeminiPrompt({
+          characterTags: synthesized.characterTags,
+          userMessage: ctx.userMessage,
+          studentReply: ctx.studentReplyText,
+          sceneTags: ctx.sceneTags
+        })
+        imageUrl = await generateGeminiImage(scenePrompt, apiKey, {
           signal: controller.signal,
           model: config.model,
           referenceImageUrl: ctx.referenceImageUrl
@@ -363,7 +370,7 @@ export async function testImageProviderConnection(
         headers: { 'x-goog-api-key': cleanKey }
       })
       if (res.ok) {
-        return { success: true, message: 'Gemini API 接続成功！' }
+        return { success: true, message: 'Gemini API 接続成功！（画像生成には課金設定が必要です。ここでは確認していません）' }
       }
       const errText = await res.text().catch(() => '')
       return { success: false, message: `Gemini API 認証エラー (${res.status}): ${errText.slice(0, 100)}` }

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { buildGeminiImageRequest, generateGeminiImage } from '@/assets/imageGen/providers/gemini'
+import { buildGeminiImageRequest, buildGeminiPrompt, generateGeminiImage } from '@/assets/imageGen/providers/gemini'
+import { synthesizePrompt } from '@/assets/imageGen/promptSynthesizer'
 import { generateStudentPhoto } from '@/assets/imageGen/imageService'
 
 const imageResponse = () =>
@@ -26,6 +27,26 @@ describe('Gemini image provider', () => {
       .resolves.toBe('data:image/png;base64,AAAA')
     const parts = JSON.parse(fetchMock.mock.calls[1][1].body).contents[0].parts
     expect(parts[1].inlineData.mimeType).toBe('image/webp')
+  })
+
+  it('describes the scene with the chat itself, without attached image data', () => {
+    const prompt = buildGeminiPrompt({
+      characterTags: ['1girl', 'solo', 'takanashi_hoshino_(blue_archive)', 'blue_archive', 'pink_halo'],
+      userMessage: '写真見せて data:image/png;base64,AAAA',
+      studentReply: '屋上でお昼寝してたよ〜',
+      hour: 13
+    })
+    expect(prompt).toContain('Takanashi Hoshino')
+    expect(prompt).toContain('屋上でお昼寝してたよ〜')
+    expect(prompt).toContain('pink halo')
+    expect(prompt).toContain('daytime')
+    expect(prompt).not.toContain('base64')
+    expect(prompt).not.toContain('1girl')
+  })
+
+  it('does not mix the usual uniform into a swimsuit scene', () => {
+    const tags = synthesizePrompt({ studentIdOrName: 13010, userMessage: '水着の写真送って' }).characterTags
+    expect(tags).not.toContain('millennium_school_uniform')
   })
 
   it('falls back to Pollinations without the Gemini model name', async () => {
